@@ -20,10 +20,10 @@ enum class TextTransformType(val label: String) {
 }
 
 object TextTransformEngine {
-    private val urlRegex = Regex("https?://[^\s<>"'()]+", RegexOption.IGNORE_CASE)
-    private val phoneRegex = Regex("(?<!\d)(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)?\d{3,4}[\s.-]?\d{3,4}(?!\d)")
-    private val emailRegex = Regex("[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}")
-    private val otpRegex = Regex("^\d{4,8}$")
+    private val urlRegex = Regex("""https?://[^\s<>()"']+""", RegexOption.IGNORE_CASE)
+    private val phoneRegex = Regex("""(?<!\d)(?:\+?\d{1,3}[\s.-]?)?(?:\(?\d{2,4}\)?[\s.-]?)?\d{3,4}[\s.-]?\d{3,4}(?!\d)""")
+    private val emailRegex = Regex("""[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}""")
+    private val otpRegex = Regex("""^\d{4,8}$""")
 
     fun apply(input: String, type: TextTransformType): String = when (type) {
         TextTransformType.TRIM -> input.lines().joinToString("\n") { it.trim() }.trim()

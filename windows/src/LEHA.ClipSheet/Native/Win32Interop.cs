@@ -111,7 +111,7 @@ public static class Win32Interop
         if (enabled)
         {
             var exePath = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "ClipSheet.exe");
-            key.SetValue(valueName, $""{exePath}" --minimized");
+            key.SetValue(valueName, $"\"{exePath}\" --minimized");
         }
         else
         {

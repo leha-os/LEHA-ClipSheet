@@ -481,9 +481,7 @@ public partial class MainWindow : Window
     private void SplitSelected_Click(object sender, RoutedEventArgs e)
     {
         if (ClipsListBox.SelectedItem is not ClipItem item) return;
-        var lines = item.Content.Split(["
-", "
-", ""], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var lines = item.Content.Split(["\r\n", "\n", "\r"], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (lines.Length <= 1) { ShowToast("Selected clip contains only one line."); return; }
         foreach (var line in lines) _app.DatabaseService.InsertClip(line, TextTransformEngine.DetectContentType(line), "ClipSheet Split", "PC", item.Category);
         RefreshClips();

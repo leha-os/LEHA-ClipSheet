@@ -1,4 +1,4 @@
-﻿# Copyright (c) 2026 LEHA. Licensed under the MIT License.
+# Copyright (c) 2026 LEHA. Licensed under the MIT License.
 # One-Click Release Automation for LEHA ClipSheet (Windows PowerShell 5.1+)
 param(
     [string]$Repo = "",
@@ -168,7 +168,7 @@ git push origin $Tag
 $ActionsUrl = "https://github.com/$Repo/actions"
 $ReleaseUrl = "https://github.com/$Repo/releases/tag/$Tag"
 Write-Host "Workflow triggered. Actions URL: $ActionsUrl" -ForegroundColor Cyan
-Start-Sleep -Seconds 6
+Start-Sleep -Seconds 10
 
 # Watch workflow run until completion
 $runId = gh run list --repo $Repo --workflow "release.yml" --limit 1 --json databaseId --jq ".[0].databaseId"
