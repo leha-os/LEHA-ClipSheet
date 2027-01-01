@@ -1,0 +1,10 @@
+{
+  "appName": "LEHA ClipSheet",
+  "shortName": "ClipSheet",
+  "packageId": "com.leha.clipsheet",
+  "versionName": "1.0.0",
+  "versionCode": 100,
+  "releaseDate": "2026-12-31",
+  "author": "LEHA",
+  "defaultRepo": "leha-os/LEHA-ClipSheet"
+}

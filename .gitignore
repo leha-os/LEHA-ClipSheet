@@ -1,0 +1,48 @@
+# Build outputs
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+
+windows/**/bin/
+windows/**/obj/
+windows/publish/
+windows/installer/Output/
+*.exe
+*.msi
+*.pdb
+
+# Signing keys, certificates, and secrets (NEVER commit)
+*.jks
+*.keystore
+*.pfx
+*.p12
+*.pem
+*.key
+.env
+.env.local
+secrets/
+signing-backup/
+
+# Local database and user data
+*.db
+*.db-shm
+*.db-wal
+clipsheet.db
+portable.txt
+backups/
+
+# IDE and OS
+.idea/
+.vscode/
+.vs/
+*.user
+*.suo
+.DS_Store
+Thumbs.db
+dist/
+release-downloads/

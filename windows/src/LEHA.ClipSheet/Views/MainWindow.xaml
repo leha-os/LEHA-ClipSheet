@@ -1,0 +1,462 @@
+<!-- Copyright (c) 2026 LEHA. Licensed under the MIT License. -->
+<Window x:Class="LEHA.ClipSheet.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LEHA ClipSheet"
+        Width="1120" Height="740"
+        MinWidth="880" MinHeight="580"
+        Background="{DynamicResource BgCanvas}"
+        Foreground="{DynamicResource TextPrimary}"
+        FontFamily="Segoe UI Variable Text, Segoe UI, sans-serif"
+        WindowStartupLocation="CenterScreen"
+        Closing="Window_Closing"
+        KeyDown="Window_KeyDown">
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="56" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="34" />
+        </Grid.RowDefinitions>
+
+        <Border Grid.Row="0" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,0,0,1" Padding="18,0">
+            <DockPanel LastChildFill="False">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
+                    <Image Source="/Resources/ClipSheet-512.png" Width="28" Height="28" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="LEHA ClipSheet" FontSize="16" FontWeight="Bold" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}" />
+                    <Border x:Name="CaptureStatusPill" Margin="14,0,0,0" Padding="9,3" CornerRadius="6" Background="{DynamicResource AccentSoft}" VerticalAlignment="Center">
+                        <TextBlock x:Name="CaptureStatusText" Text="CAPTURING" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentPrimary}" />
+                    </Border>
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left" Margin="28,0,0,0">
+                    <Button x:Name="NavHistoryBtn" Content="History" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="NavHistory_Click" />
+                    <Button x:Name="NavSnippetsBtn" Content="Snippets" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="NavSnippets_Click" />
+                    <Button x:Name="NavStatsBtn" Content="Statistics" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="NavStats_Click" />
+                    <Button x:Name="NavSettingsBtn" Content="Settings" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="NavSettings_Click" />
+                    <Button x:Name="NavAboutBtn" Content="About" Style="{StaticResource GhostButton}" Click="NavAbout_Click" />
+                </StackPanel>
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Right">
+                    <Button x:Name="PauseToggleBtn" Content="Pause" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="PauseToggle_Click" />
+                    <Button x:Name="AlwaysOnTopBtn" Content="Pin Window" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="AlwaysOnTop_Click" />
+                    <Button x:Name="ThemeToggleBtn" Content="Light Mode" Style="{StaticResource GhostButton}" Click="ThemeToggle_Click" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <!-- HISTORY -->
+            <Grid x:Name="HistoryView" Margin="18,14,18,12">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <DockPanel Grid.Row="0" Margin="0,0,0,10">
+                    <TextBox x:Name="SearchBox" Width="300" Style="{StaticResource ExecutiveTextBox}" DockPanel.Dock="Left"
+                             ToolTip="Instant search across content, source app, and category (Ctrl+F)"
+                             TextChanged="SearchBox_TextChanged" />
+                    <ComboBox x:Name="FilterCombo" Width="120" Margin="8,0,0,0" DockPanel.Dock="Left" SelectionChanged="FilterChanged">
+                        <ComboBoxItem Content="All" IsSelected="True" />
+                        <ComboBoxItem Content="Text" />
+                        <ComboBoxItem Content="Link" />
+                        <ComboBoxItem Content="Image" />
+                        <ComboBoxItem Content="Pinned" />
+                        <ComboBoxItem Content="Today" />
+                        <ComboBoxItem Content="Unsynced" />
+                    </ComboBox>
+                    <ComboBox x:Name="CategoryFilterCombo" Width="126" Margin="8,0,0,0" DockPanel.Dock="Left" SelectionChanged="FilterChanged" />
+                    <ComboBox x:Name="DeviceFilterCombo" Width="106" Margin="8,0,0,0" DockPanel.Dock="Left" SelectionChanged="FilterChanged">
+                        <ComboBoxItem Content="All" IsSelected="True" />
+                        <ComboBoxItem Content="PC" />
+                        <ComboBoxItem Content="Android" />
+                    </ComboBox>
+
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                        <Button Content="Select All" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="SelectAll_Click" />
+                        <Button Content="Today" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="SelectToday_Click" />
+                        <Button Content="Unsynced" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="SelectUnsynced_Click" />
+                        <Button Content="Clear Unpinned" Style="{StaticResource GhostButton}" Click="ClearUnpinned_Click" />
+                    </StackPanel>
+                </DockPanel>
+
+                <Border Grid.Row="1" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="8" Padding="12,7" Margin="0,0,0,10">
+                    <DockPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" DockPanel.Dock="Left">
+                            <TextBlock Text="EXPORT COLUMNS:" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <CheckBox x:Name="ColContentChk" Content="Content" IsChecked="True" Foreground="{DynamicResource TextPrimary}" Margin="0,0,12,0" Checked="ExportColChanged" Unchecked="ExportColChanged" />
+                            <CheckBox x:Name="ColTimeChk" Content="Timestamp" Foreground="{DynamicResource TextPrimary}" Margin="0,0,12,0" Checked="ExportColChanged" Unchecked="ExportColChanged" />
+                            <CheckBox x:Name="ColSourceChk" Content="Source App" Foreground="{DynamicResource TextPrimary}" Margin="0,0,12,0" Checked="ExportColChanged" Unchecked="ExportColChanged" />
+                            <CheckBox x:Name="ColDeviceChk" Content="Device" Foreground="{DynamicResource TextPrimary}" Margin="0,0,12,0" Checked="ExportColChanged" Unchecked="ExportColChanged" />
+                            <CheckBox x:Name="ColCategoryChk" Content="Category" Foreground="{DynamicResource TextPrimary}" Checked="ExportColChanged" Unchecked="ExportColChanged" />
+                        </StackPanel>
+
+                        <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                            <Button Content="Copy as Rows (TSV)" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" Click="CopySelectedAsRows_Click" />
+                            <Button Content="Single Cell" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="CopySingleCell_Click" />
+                            <Button Content="Numbered List" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="CopyNumberedList_Click" />
+                            <Button Content="Send to Sheet" Style="{StaticResource PrimaryButton}" Click="SendSelectedToSheet_Click" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+
+                <Grid Grid.Row="2">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="2.1*" />
+                        <ColumnDefinition Width="12" />
+                        <ColumnDefinition Width="1.15*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Border Grid.Column="0" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10">
+                        <ListBox x:Name="ClipsListBox"
+                                 Background="Transparent" BorderThickness="0"
+                                 HorizontalContentAlignment="Stretch"
+                                 SelectionMode="Extended"
+                                 AllowDrop="True"
+                                 SelectionChanged="ClipsListBox_SelectionChanged"
+                                 MouseDoubleClick="ClipsListBox_DoubleClick"
+                                 PreviewMouseLeftButtonDown="ClipsListBox_PreviewMouseLeftButtonDown"
+                                 MouseMove="ClipsListBox_MouseMove"
+                                 Drop="ClipsListBox_Drop">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="10,9" Margin="6,3" CornerRadius="7" Background="{DynamicResource BgCanvas}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="26" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+                                            <CheckBox Grid.Column="0" IsChecked="{Binding IsSelected, Mode=TwoWay}" VerticalAlignment="Center" />
+                                            <StackPanel Grid.Column="1" Margin="4,0,10,0">
+                                                <TextBlock Text="{Binding Preview}" FontSize="13.5" FontWeight="Medium" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                    <TextBlock Text="{Binding Device}" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentPrimary}" Margin="0,0,8,0" />
+                                                    <TextBlock Text="{Binding SourceApp}" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,8,0" />
+                                                    <TextBlock Text="{Binding TimestampDisplay}" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,8,0" />
+                                                    <TextBlock Text="{Binding CharCountLabel}" FontSize="11" Foreground="{DynamicResource TextMuted}" Margin="0,0,8,0" />
+                                                    <TextBlock Text="{Binding Category}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                                <Border Padding="6,2" CornerRadius="4" Margin="0,0,6,0" Background="{DynamicResource BgSurfaceHover}">
+                                                    <TextBlock Text="{Binding SyncStatusDisplay}" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentPrimary}" />
+                                                </Border>
+                                                <TextBlock Text="PIN" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource WarningBrush}" Margin="0,0,6,0">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Pinned}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Text="EXP" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding Exported}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Border>
+
+                    <Border Grid.Column="2" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="14">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                                <DockPanel>
+                                    <TextBlock Text="INSPECTOR &amp; EDITOR" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="DetailCharCount" Text="0 chars" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" />
+                                </DockPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <Button Content="Pin" Style="{StaticResource GhostButton}" Margin="0,0,5,0" Click="PinSelected_Click" />
+                                    <Button Content="Save Edit" Style="{StaticResource GhostButton}" Margin="0,0,5,0" Click="SaveEdit_Click" />
+                                    <Button Content="Quick Paste" Style="{StaticResource GhostButton}" Margin="0,0,5,0" Click="QuickPaste_Click" />
+                                    <Button Content="Delete" Style="{StaticResource GhostButton}" Click="DeleteSelected_Click" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                                    <Button Content="Move Up" Style="{StaticResource GhostButton}" Margin="0,0,5,0" Click="MoveUp_Click" />
+                                    <Button Content="Move Down" Style="{StaticResource GhostButton}" Margin="0,0,5,0" Click="MoveDown_Click" />
+                                    <Button Content="Merge" Style="{StaticResource GhostButton}" Margin="0,0,5,0" Click="MergeSelected_Click" />
+                                    <Button Content="Split Lines" Style="{StaticResource GhostButton}" Click="SplitSelected_Click" />
+                                </StackPanel>
+                                <DockPanel Margin="0,8,0,0">
+                                    <TextBlock Text="Category:" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" Margin="0,0,8,0" FontSize="12" />
+                                    <ComboBox x:Name="AssignCategoryCombo" SelectionChanged="AssignCategory_SelectionChanged" />
+                                </DockPanel>
+                            </StackPanel>
+
+                            <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                <Button Content="Trim" Style="{StaticResource GhostButton}" Margin="0,0,5,5" Click="Transform_Click" Tag="Trim" />
+                                <Button Content="No Breaks" Style="{StaticResource GhostButton}" Margin="0,0,5,5" Click="Transform_Click" Tag="RemoveLineBreaks" />
+                                <Button Content="UPPER" Style="{StaticResource GhostButton}" Margin="0,0,5,5" Click="Transform_Click" Tag="UpperCase" />
+                                <Button Content="lower" Style="{StaticResource GhostButton}" Margin="0,0,5,5" Click="Transform_Click" Tag="LowerCase" />
+                                <Button Content="Capitalize" Style="{StaticResource GhostButton}" Margin="0,0,5,5" Click="Transform_Click" Tag="Capitalize" />
+                                <Button Content="Dedupe" Style="{StaticResource GhostButton}" Margin="0,0,5,5" Click="Transform_Click" Tag="RemoveDuplicateLines" />
+                                <Button Content="URLs" Style="{StaticResource GhostButton}" Margin="0,0,5,5" Click="Transform_Click" Tag="ExtractUrls" />
+                                <Button Content="Phones" Style="{StaticResource GhostButton}" Margin="0,0,5,5" Click="Transform_Click" Tag="ExtractPhones" />
+                                <Button Content="Emails" Style="{StaticResource GhostButton}" Margin="0,0,5,5" Click="Transform_Click" Tag="ExtractEmails" />
+                            </WrapPanel>
+
+                            <TextBox x:Name="DetailEditor" Style="{StaticResource ExecutiveTextBox}"
+                                     AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
+                                     FontFamily="Consolas, Cascadia Mono, monospace" FontSize="12.5"
+                                     TextChanged="DetailEditor_TextChanged" />
+                        </DockPanel>
+                    </Border>
+                </Grid>
+
+                <DockPanel Grid.Row="3" Margin="0,10,0,0">
+                    <TextBlock x:Name="ToastBanner" Text="Ready. Copy anywhere on Windows to capture automatically." FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentPrimary}" VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" HorizontalAlignment="Right">
+                        <Button Content="Retry Failed Sync" Style="{StaticResource GhostButton}" Margin="0,0,6,0" Click="RetryFailed_Click" />
+                        <Button Content="Export CSV" Style="{StaticResource GhostButton}" Click="ExportCsv_Click" />
+                    </StackPanel>
+                </DockPanel>
+            </Grid>
+
+            <!-- SNIPPETS -->
+            <Grid x:Name="SnippetsView" Visibility="Collapsed" Margin="18,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.4*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="1*" />
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="14">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Text="REUSABLE SNIPPETS &amp; TEMPLATES" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,10" />
+                        <ListBox x:Name="SnippetsListBox" Background="Transparent" BorderThickness="0" SelectionChanged="SnippetsListBox_SelectionChanged">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Padding="10" Margin="0,0,0,6" CornerRadius="7" Background="{DynamicResource BgCanvas}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Title}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" />
+                                            <TextBlock Text="{Binding Content}" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" Margin="0,3,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </DockPanel>
+                </Border>
+                <Border Grid.Column="2" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="16">
+                    <StackPanel>
+                        <TextBlock Text="CREATE OR EDIT SNIPPET" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,10" />
+                        <TextBlock Text="Title" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                        <TextBox x:Name="SnippetTitleBox" Style="{StaticResource ExecutiveTextBox}" Margin="0,0,0,10" />
+                        <TextBlock Text="Template Body (supports {{date}} and {{time}})" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                        <TextBox x:Name="SnippetContentBox" Style="{StaticResource ExecutiveTextBox}" Height="180" AcceptsReturn="True" TextWrapping="Wrap" Margin="0,0,0,12" />
+                        <StackPanel Orientation="Horizontal">
+                            <Button Content="Save Snippet" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="SaveSnippet_Click" />
+                            <Button Content="Copy Expanded" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="CopySnippet_Click" />
+                            <Button Content="Delete" Style="{StaticResource GhostButton}" Click="DeleteSnippet_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- STATISTICS -->
+            <ScrollViewer x:Name="StatsView" Visibility="Collapsed" Margin="18,14">
+                <StackPanel>
+                    <TextBlock Text="CLIPBOARD TELEMETRY &amp; SYNC SUMMARY" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,14" />
+                    <UniformGrid Columns="4" Margin="0,0,0,16">
+                        <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="TODAY" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" />
+                                <TextBlock x:Name="StatTodayText" Text="0" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="TOTAL STORED" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" />
+                                <TextBlock x:Name="StatTotalText" Text="0" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="SYNCED TO SHEET" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" />
+                                <TextBlock x:Name="StatSyncedText" Text="0" FontSize="32" FontWeight="Bold" Foreground="{DynamicResource AccentPrimary}" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="18">
+                            <StackPanel>
+                                <TextBlock Text="PC AND ANDROID" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource TextMuted}" />
+                                <TextBlock x:Name="StatDeviceText" Text="0 | 0" FontSize="28" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- SETTINGS -->
+            <ScrollViewer x:Name="SettingsView" Visibility="Collapsed" Margin="18,14">
+                <StackPanel MaxWidth="920" HorizontalAlignment="Left">
+                    <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="GOOGLE SHEETS DIRECT SYNC" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentPrimary}" Margin="0,0,0,10" />
+                            <TextBlock Text="Apps Script Web App URL" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                            <TextBox x:Name="SheetUrlBox" Style="{StaticResource ExecutiveTextBox}" Margin="0,0,0,10" />
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="1*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="0.7*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Secret Token" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="SheetTokenBox" Style="{StaticResource ExecutiveTextBox}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Sheet Tab Name" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="SheetTabBox" Style="{StaticResource ExecutiveTextBox}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="Start Column" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="SheetStartColBox" Style="{StaticResource ExecutiveTextBox}" />
+                                </StackPanel>
+                            </Grid>
+                            <CheckBox x:Name="AutoSyncChk" Content="Automatically send every new captured item to Google Sheets (2-second debounce)" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,12" />
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Save Sync Settings" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="SaveSettings_Click" />
+                                <Button Content="Test Connection" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="TestSheetConnection_Click" />
+                                <Button Content="Show Config QR" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="ShowConfigQr_Click" />
+                                <Button Content="Import Config JSON" Style="{StaticResource GhostButton}" Click="ImportConfigJson_Click" />
+                            </StackPanel>
+                            <Grid x:Name="QrPanel" Visibility="Collapsed" Margin="0,14,0,0">
+                                <StackPanel Orientation="Horizontal">
+                                    <Border Background="#FFFFFF" Padding="10" CornerRadius="8">
+                                        <Image x:Name="QrImage" Width="180" Height="180" />
+                                    </Border>
+                                    <StackPanel Margin="16,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="Scan with LEHA ClipSheet for Android" FontWeight="Bold" FontSize="14" Foreground="{DynamicResource TextPrimary}" />
+                                        <TextBlock Text="Open Settings -> Scan Config QR on your Android device to pair the exact Web App URL, Secret Token, tab, and columns." TextWrapping="Wrap" MaxWidth="360" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="18" Margin="0,0,0,14">
+                        <StackPanel>
+                            <TextBlock Text="BEHAVIOR, PRIVACY &amp; BACKUP" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentPrimary}" Margin="0,0,0,10" />
+                            <CheckBox x:Name="StartWithWindowsChk" Content="Start LEHA ClipSheet automatically with Windows" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,8" />
+                            <CheckBox x:Name="IgnorePasswordsChk" Content="Ignore password and one-time passcode (OTP) like strings automatically" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10" />
+                            <Grid Margin="0,0,0,10">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="1*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="Privacy App Blacklist (comma-separated process names)" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="BlacklistBox" Style="{StaticResource ExecutiveTextBox}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Auto-Expire Unpinned (days)" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="ExpireDaysBox" Style="{StaticResource ExecutiveTextBox}" />
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="Auto-Backup Folder (e.g., Google Drive Desktop sync folder)" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                            <DockPanel Margin="0,0,0,12">
+                                <Button Content="Browse..." Style="{StaticResource GhostButton}" DockPanel.Dock="Right" Margin="8,0,0,0" Click="BrowseBackupFolder_Click" />
+                                <TextBox x:Name="BackupFolderBox" Style="{StaticResource ExecutiveTextBox}" />
+                            </DockPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Backup JSON Now" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="BackupNow_Click" />
+                                <Button Content="Restore JSON Backup" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="RestoreBackup_Click" />
+                                <Button Content="Save All Settings" Style="{StaticResource PrimaryButton}" Click="SaveSettings_Click" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="18">
+                        <StackPanel>
+                            <TextBlock Text="SOFTWARE UPDATES (GITHUB RELEASES &amp; SELF-HOSTED FALLBACK)" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentPrimary}" Margin="0,0,0,10" />
+                            <CheckBox x:Name="AutoCheckUpdatesChk" Content="Automatically check for updates on startup (max once every 24 hours)" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,10" />
+                            <Grid Margin="0,0,0,12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="1.5*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="GitHub Repository (Primary)" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="GitHubRepoBox" Style="{StaticResource ExecutiveTextBox}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="Custom Update JSON URL (Fallback)" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,4" />
+                                    <TextBox x:Name="CustomUpdateUrlBox" Style="{StaticResource ExecutiveTextBox}" />
+                                </StackPanel>
+                            </Grid>
+                            <StackPanel Orientation="Horizontal">
+                                <Button Content="Check for Updates" Style="{StaticResource PrimaryButton}" Margin="0,0,12,0" Click="ManualUpdateCheck_Click" />
+                                <TextBlock x:Name="UpdateStatusLabel" Text="Current version: v1.0.0 (versionCode 100)" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- ABOUT -->
+            <Border x:Name="AboutView" Visibility="Collapsed" Margin="18,14" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="10" Padding="28">
+                <StackPanel MaxWidth="620" HorizontalAlignment="Left">
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,14">
+                        <Image Source="/Resources/ClipSheet-512.png" Width="56" Height="56" Margin="0,0,16,0" />
+                        <StackPanel VerticalAlignment="Center">
+                            <TextBlock Text="LEHA ClipSheet" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="Copy anything. Paste as rows. Sync to Sheet." FontSize="13.5" Foreground="{DynamicResource AccentPrimary}" />
+                        </StackPanel>
+                    </StackPanel>
+                    <TextBlock x:Name="AboutMetaText" Text="Version 1.0.0 (versionCode 100)  |  MIT License  |  Copyright (c) 2026 LEHA" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,12" />
+                    <TextBlock x:Name="StorageModeText" Text="Storage path: ..." Foreground="{DynamicResource TextMuted}" FontFamily="Consolas, monospace" FontSize="12" Margin="0,0,0,16" />
+                    <TextBlock Text="Global Hotkeys: Ctrl+Shift+V (Toggle Window)  |  Alt+1..9 (Quick Paste Slot)" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,8" />
+                    <TextBlock Text="Zero telemetry, zero ads, local SQLite storage with optional direct HTTPS sync to your own Google Sheet." Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <!-- UPDATE POPUP -->
+            <Grid x:Name="UpdateOverlay" Visibility="Collapsed" Background="#B0000000">
+                <Border Width="480" VerticalAlignment="Center" HorizontalAlignment="Center" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="12" Padding="22">
+                    <StackPanel>
+                        <TextBlock Text="UPDATE AVAILABLE" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentPrimary}" />
+                        <TextBlock x:Name="UpdateTitleText" Text="LEHA ClipSheet v1.0.1" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,4,0,4" />
+                        <TextBlock x:Name="UpdateDateText" Text="Release Date: 2026-12-31" FontSize="12" Foreground="{DynamicResource TextMuted}" Margin="0,0,0,12" />
+                        <TextBlock x:Name="UpdateHighlightsText" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,14" />
+                        <ProgressBar x:Name="UpdateProgressBar" Height="8" Visibility="Collapsed" Margin="0,0,0,10" Minimum="0" Maximum="100" Foreground="{DynamicResource AccentPrimary}" />
+                        <TextBlock x:Name="UpdateProgressLabel" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,12" Visibility="Collapsed" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button x:Name="UpdateSkipBtn" Content="Skip This Version" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="UpdateSkip_Click" />
+                            <Button x:Name="UpdateLaterBtn" Content="Later" Style="{StaticResource GhostButton}" Margin="0,0,8,0" Click="UpdateLater_Click" />
+                            <Button x:Name="UpdateNowBtn" Content="Update Now" Style="{StaticResource PrimaryButton}" Click="UpdateNow_Click" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Grid>
+
+        <Border Grid.Row="2" Background="{DynamicResource BgSurface}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="0,1,0,0" Padding="18,0">
+            <DockPanel>
+                <TextBlock x:Name="FooterCountText" Text="0 items" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                <TextBlock Text="Ctrl+Shift+V Toggle  |  Alt+1..9 Quick Paste  |  LEHA ClipSheet v1.0.0" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" DockPanel.Dock="Right" HorizontalAlignment="Right" />
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

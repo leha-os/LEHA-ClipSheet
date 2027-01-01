@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LEHA ClipSheet</string>
+    <string name="share_label">Share to LEHA ClipSheet</string>
+    <string name="tile_label">Save ClipSheet</string>
+    <string name="accessibility_label">LEHA ClipSheet Auto-Capture (Optional)</string>
+    <string name="accessibility_description">Optional helper that detects copy actions and saves them to your local ClipSheet history. Disabled by default and never transmits data unless you enable Google Sheets sync.</string>
+</resources>
