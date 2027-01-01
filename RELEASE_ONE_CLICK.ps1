@@ -114,7 +114,7 @@ if (-not (Test-Path $KeystorePath) -or -not (Test-Path $CredsPath)) {
     $rng.GetBytes($bytes)
     $StorePass = [Convert]::ToBase64String($bytes) -replace '[^a-zA-Z0-9]', ''
     $rng.GetBytes($bytes)
-    $KeyPass = [Convert]::ToBase64String($bytes) -replace '[^a-zA-Z0-9]', ''
+    $KeyPass = $StorePass
 
     & keytool -genkeypair -v `
         -keystore $KeystorePath `
