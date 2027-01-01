@@ -75,7 +75,8 @@ public class CoreTests
         }
         finally
         {
-            if (File.Exists(tempDb)) File.Delete(tempDb);
+            Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
+            try { if (File.Exists(tempDb)) File.Delete(tempDb); } catch { }
         }
     }
 }
