@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LEHA ClipSheet</string>
+    <string name="share_label">Chia sẻ tới LEHA ClipSheet</string>
+    <string name="tile_label">Lưu ClipSheet</string>
+    <string name="accessibility_label">LEHA ClipSheet Tự lưu (Tùy chọn)</string>
+    <string name="accessibility_description">Trợ năng tùy chọn hỗ trợ lưu nhanh nội dung clipboard vào lịch sử cục bộ. Mặc định tắt và không gửi dữ liệu nếu bạn không bật đồng bộ Google Sheet.</string>
+</resources>
