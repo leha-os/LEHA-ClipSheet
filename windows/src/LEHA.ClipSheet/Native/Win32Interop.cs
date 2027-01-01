@@ -2,6 +2,7 @@
 // See LICENSE in the project root for full license information.
 
 using System.Diagnostics;
+using System.IO;
 using System.Runtime.InteropServices;
 using Microsoft.Win32;
 

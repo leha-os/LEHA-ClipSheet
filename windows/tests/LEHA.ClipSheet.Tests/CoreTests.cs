@@ -4,6 +4,7 @@
 using LEHA.ClipSheet.Core;
 using LEHA.ClipSheet.Data;
 using LEHA.ClipSheet.Models;
+using System.IO;
 using Xunit;
 
 namespace LEHA.ClipSheet.Tests;
