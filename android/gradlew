@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+# Copyright (c) 2026 LEHA. Licensed under the MIT License.
+DIRNAME="$(cd "$(dirname "$0")" && pwd)"
+if [ -f "$DIRNAME/gradle/wrapper/gradle-wrapper.jar" ]; then
+    exec java -Xmx64m -Xms64m -classpath "$DIRNAME/gradle/wrapper/gradle-wrapper.jar" org.gradle.wrapper.GradleWrapperMain "$@"
+elif command -v gradle >/dev/null 2>&1; then
+    exec gradle "$@"
+else
+    echo "Gradle wrapper JAR not present and 'gradle' is not installed on PATH. Run 'gradle wrapper' or use GitHub Actions."
+    exit 1
+fi

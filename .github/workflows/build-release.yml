@@ -1,0 +1,283 @@
+# Copyright © 2026 Le Ha. Licensed under the Apache License, Version 2.0.
+name: Build and Publish LEHA ClipSheet Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to publish (e.g. v1.0.2)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  build-android:
+    name: Build Signed Android APK & AAB
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Decode Android signing keystore (if configured)
+        id: signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_STORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ] && [ -n "$ANDROID_KEY_PASSWORD" ]; then
+            echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "${RUNNER_TEMP}/clipsheet-release.jks"
+            echo "KEYSTORE_PATH=${RUNNER_TEMP}/clipsheet-release.jks" >> "$GITHUB_ENV"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+            echo "Release keystore decoded outside repository."
+          else
+            echo "::warning::Android signing secrets not configured. Building with debug fallback keystore."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run Android unit tests
+        working-directory: android
+        run: gradle testDebugUnitTest --stacktrace
+
+      - name: Build Android Release APK and AAB
+        working-directory: android
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle assembleRelease bundleRelease --stacktrace
+
+      - name: Verify APK signature with apksigner
+        run: |
+          APK_PATH="android/app/build/outputs/apk/release/app-release.apk"
+          APKSIGNER="$(find "${ANDROID_HOME}/build-tools" -name apksigner | sort -V | tail -n 1)"
+          "$APKSIGNER" verify --print-certs "$APK_PATH"
+          mkdir -p dist/android
+          cp "$APK_PATH" dist/android/ClipSheet.apk
+          cp android/app/build/outputs/bundle/release/app-release.aab dist/android/ClipSheet.aab
+
+      - name: Clean temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/clipsheet-release.jks"
+
+      - name: Upload Android build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: dist/android/*
+
+  build-windows:
+    name: Build Windows Installer & Portable ZIP
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Run Windows unit tests
+        run: dotnet test windows/LEHA.ClipSheet.sln -c Release
+
+      - name: Publish self-contained ClipSheet.exe
+        run: |
+          dotnet publish windows/src/LEHA.ClipSheet/LEHA.ClipSheet.csproj `
+            -c Release -r win-x64 --self-contained true `
+            -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true `
+            -o windows/publish/win-x64
+
+      - name: Optional Authenticode signing for ClipSheet.exe
+        shell: pwsh
+        env:
+          WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          if ($env:WINDOWS_CERT_BASE64 -and $env:WINDOWS_CERT_PASSWORD) {
+            $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:WINDOWS_CERT_BASE64))
+            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Select-Object -Last 1
+            & $signtool.FullName sign /f $pfx /p $env:WINDOWS_CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 windows/publish/win-x64/ClipSheet.exe
+            & $signtool.FullName verify /pa windows/publish/win-x64/ClipSheet.exe
+          } else {
+            Write-Host "::warning::WINDOWS_CERT_BASE64 not configured; Windows binaries will be published unsigned."
+          }
+
+      - name: Build Inno Setup installer and Portable ZIP
+        shell: pwsh
+        env:
+          WINDOWS_CERT_BASE64: ${{ secrets.WINDOWS_CERT_BASE64 }}
+          WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          New-Item -ItemType Directory -Force -Path dist/windows | Out-Null
+          iscc windows/installer/ClipSheet.iss
+          Copy-Item windows/installer/Output/ClipSheet-Setup.exe dist/windows/ClipSheet-Setup.exe -Force
+
+          if ($env:WINDOWS_CERT_BASE64 -and $env:WINDOWS_CERT_PASSWORD) {
+            $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+            $signtool = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Select-Object -Last 1
+            & $signtool.FullName sign /f $pfx /p $env:WINDOWS_CERT_PASSWORD /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 dist/windows/ClipSheet-Setup.exe
+            & $signtool.FullName verify /pa dist/windows/ClipSheet-Setup.exe
+            Remove-Item $pfx -Force -ErrorAction SilentlyContinue
+          }
+
+          $stage = "dist/portable-stage"
+          Copy-Item windows/publish/win-x64 $stage -Recurse
+          "LEHA ClipSheet Portable Mode enabled." | Set-Content "$stage/portable.txt" -Encoding UTF8
+          Compress-Archive -Path "$stage/*" -DestinationPath dist/windows/ClipSheet-portable.zip -Force
+          Remove-Item $stage -Recurse -Force
+
+      - name: Verify App EXE and Setup EXE version metadata and embedded icon resources
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Drawing
+          Add-Type -TypeDefinition @"
+          using System;
+          using System.Runtime.InteropServices;
+          public static class PeIconCheck {
+              [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+              public static extern IntPtr LoadLibraryEx(string lpFileName, IntPtr hFile, uint dwFlags);
+              [DllImport("kernel32.dll", SetLastError = true)]
+              public static extern bool FreeLibrary(IntPtr hModule);
+              [DllImport("kernel32.dll", SetLastError = true)]
+              public static extern bool EnumResourceNames(IntPtr hModule, IntPtr lpszType, EnumResNameProc lpEnumFunc, IntPtr lParam);
+              public delegate bool EnumResNameProc(IntPtr hModule, IntPtr lpszType, IntPtr lpszName, IntPtr lParam);
+
+              public static int CountGroupIcons(string path) {
+                  IntPtr hMod = LoadLibraryEx(path, IntPtr.Zero, 0x00000002 | 0x00000020);
+                  if (hMod == IntPtr.Zero) return 0;
+                  int count = 0;
+                  try {
+                      EnumResourceNames(hMod, (IntPtr)14, (m, t, n, p) => { count++; return true; }, IntPtr.Zero);
+                  } finally {
+                      FreeLibrary(hMod);
+                  }
+                  return count;
+              }
+          }
+          "@
+
+          $ver = (Get-Content version.json -Raw | ConvertFrom-Json).versionName
+          foreach ($target in @("windows/publish/win-x64/ClipSheet.exe", "dist/windows/ClipSheet-Setup.exe")) {
+            $item = Get-Item $target
+            $prodVer = $item.VersionInfo.ProductVersion
+            $fileVer = $item.VersionInfo.FileVersion
+            Write-Host "Checking $($item.Name): ProductVersion=$prodVer, FileVersion=$fileVer"
+            if (-not $prodVer.StartsWith($ver) -and -not $fileVer.StartsWith($ver)) {
+              throw "Version mismatch on $($item.Name): expected $ver, got ProductVersion=$prodVer / FileVersion=$fileVer"
+            }
+
+            $groupIconCount = [PeIconCheck]::CountGroupIcons($item.FullName)
+            $assocIcon = [System.Drawing.Icon]::ExtractAssociatedIcon($item.FullName)
+            Write-Host "  Embedded RT_GROUP_ICON count=$groupIconCount, ExtractedIcon=$($assocIcon.Width)x$($assocIcon.Height)"
+            if ($groupIconCount -lt 1 -or $null -eq $assocIcon -or $assocIcon.Width -le 0) {
+              throw "Missing embedded icon resource on $($item.Name)!"
+            }
+            $assocIcon.Dispose()
+          }
+
+      - name: Upload Windows build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: dist/windows/*
+
+  publish-release:
+    name: Generate Checksums, update.json & Publish GitHub Release
+    needs: [build-android, build-windows]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download Android artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: android-release
+          path: release-assets
+
+      - name: Download Windows artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: windows-release
+          path: release-assets
+
+      - name: Build source archive, update.json, and SHA256SUMS.txt
+        id: meta
+        run: |
+          VERSION_NAME="$(python3 -c 'import json; print(json.load(open("version.json"))["versionName"])')"
+          VERSION_CODE="$(python3 -c 'import json; print(json.load(open("version.json"))["versionCode"])')"
+          RELEASE_DATE="$(date -u +%Y-%m-%d)"
+          TAG_NAME="${{ github.event.inputs.tag }}"
+          if [ -z "$TAG_NAME" ]; then
+            if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+              TAG_NAME="${GITHUB_REF#refs/tags/}"
+            else
+              TAG_NAME="v${VERSION_NAME}"
+            fi
+          fi
+          echo "tag=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+
+          git archive --format=zip --output="release-assets/LEHA-ClipSheet-${VERSION_NAME}-source.zip" HEAD
+
+          BASE_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG_NAME}"
+          python3 scripts/generate_update_json.py \
+            --version-code "${VERSION_CODE}" \
+            --version-name "${VERSION_NAME}" \
+            --release-date "${RELEASE_DATE}" \
+            --apk-url "${BASE_URL}/ClipSheet.apk" \
+            --exe-url "${BASE_URL}/ClipSheet-Setup.exe" \
+            --apk-file "release-assets/ClipSheet.apk" \
+            --exe-file "release-assets/ClipSheet-Setup.exe" \
+            --output "release-assets/update.json"
+
+          (cd release-assets && sha256sum ClipSheet-Setup.exe ClipSheet-portable.zip "LEHA-ClipSheet-${VERSION_NAME}-source.zip" ClipSheet.apk ClipSheet.aab update.json > SHA256SUMS.txt)
+
+          python3 - "$VERSION_NAME" << 'PYEOF' > release-notes.md
+          import sys, re
+          ver = sys.argv[1]
+          text = open("CHANGELOG.md", encoding="utf-8").read()
+          m = re.search(rf"(## \[{re.escape(ver)}\].*?)(?=\n## \[|\Z)", text, re.S)
+          print(m.group(1).strip() if m else f"Release v{ver} of LEHA ClipSheet.")
+          PYEOF
+
+      - name: Upload unified release bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: leha-clipsheet-release-bundle
+          path: release-assets/*
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.meta.outputs.tag }}"
+          VER="${{ steps.meta.outputs.version }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+            gh release edit "$TAG" --title "LEHA ClipSheet v${VER}" --notes-file release-notes.md --latest
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "LEHA ClipSheet v${VER}" \
+              --notes-file release-notes.md \
+              --latest
+          fi
