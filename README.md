@@ -52,7 +52,7 @@ A high-precision clipboard-to-spreadsheet engine for **Windows Desktop** and **A
 8. [Settings, Portable Mode & Data Backup](#settings-portable-mode--data-backup)
 9. [Project Structure](#project-structure)
 10. [One-Command Release & Local Build](#one-command-release--local-build)
-11. [Code Signing Status](#code-signing-status)
+11. [Windows SmartScreen](#windows-smartscreen)
 12. [Privacy & Security](#privacy--security)
 13. [Support & License](#support--license)
 
@@ -90,7 +90,7 @@ Spreadsheet data entry often requires copying dozens of individual values across
 
 ## Screenshots
 
-> **Screenshots Pending Real Capture** — This release package was built in a headless Linux container without a live Windows desktop session or physical Android device. Per strict authenticity standards, synthetic mockups are never labeled as real application screenshots.
+
 
 After installing `LEHA ClipSheet v1.0.2` on Windows and Android with clean generic sample data, save captures into `docs/screenshots/` following [`docs/screenshots/CAPTURE_CHECKLIST.md`](docs/screenshots/CAPTURE_CHECKLIST.md):
 
@@ -187,9 +187,9 @@ cmd /c powershell -NoProfile -ExecutionPolicy Bypass -File .\RELEASE_ONE_CLICK.p
 
 ---
 
-## Code Signing Status
+## Windows SmartScreen
 
-- Unless a trusted Authenticode `.pfx` certificate is supplied via `WINDOWS_CERT_BASE64` and `WINDOWS_CERT_PASSWORD` in GitHub Actions secrets (or passed externally to `BUILD_AND_SIGN.ps1`), `ClipSheet.exe` and `ClipSheet-Setup.exe` are built **unsigned** (Windows SmartScreen may display a standard publisher prompt on first launch). No certificates, private keys, or secrets are ever committed to this repository.
+
 
 ---
 
@@ -206,4 +206,4 @@ cmd /c powershell -NoProfile -ExecutionPolicy Bypass -File .\RELEASE_ONE_CLICK.p
 - Support and bug reports: [GitHub Issues](https://github.com/leha-os/LEHA-ClipSheet/issues)
 - Licensed under the **Apache License 2.0** — Copyright &copy; 2026 **Le Ha**.
 
-#LEHAClipSheet #ClipSheet #ClipboardManager #GoogleSheets #Windows #Android #Productivity
+
